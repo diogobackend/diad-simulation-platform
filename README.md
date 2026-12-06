@@ -86,7 +86,7 @@ Provas institucionais
 | `diad-communication-service` | E-mail, WhatsApp, notificações, lembretes, retry e DLQ |
 | `diad-config-server` | Configuração centralizada |
 | `diad-shared-contracts` | OpenAPI, AsyncAPI e schemas de eventos |
-| `diad-observability-starter` | Logs, tracing, correlationId e métricas |
+| [diad-observability-starter](https://github.com/diogobackend/diad-observability-starter) | Logs, tracing, correlationId e métricas |
 | `diad-platform-infra` | Docker, Kubernetes, bancos, mensageria e observabilidade |
 | `diad-web` | Frontend React |
 
@@ -268,7 +268,7 @@ Principais objetivos:
 |---|---|
 | `diad-platform-infra` | Docker Compose, Kubernetes, Kafka, RabbitMQ, Redis, bancos, Prometheus e Grafana |
 | `diad-shared-contracts` | OpenAPI, AsyncAPI e schemas de eventos |
-| `diad-observability-starter` | Logs estruturados, correlationId, tracing, MDC e métricas |
+| [diad-observability-starter](https://github.com/diogobackend/diad-observability-starter) | Logs estruturados, correlationId, tracing, MDC e métricas |
 | `diad-web` | Frontend React |
 
 ---
