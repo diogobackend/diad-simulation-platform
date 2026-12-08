@@ -21,6 +21,7 @@
 19. [Tecnologias](#19---tecnologias)
 20. [Modelo de negócio](#20---modelo-de-negócio)
 21. [Roadmap de desenvolvimento](#21---roadmap-de-desenvolvimento)
+22. [Ordem de desenvolvimento dos repositórios](#22---ordem-de-desenvolvimento-dos-repositórios)
 
 ---
 
@@ -184,8 +185,8 @@ Imagine o seguinte cenário.
 ---
 
 ## 5 - Fluxo resumido
-<img width="1024" height="1536" alt="image" src="https://github.com/user-attachments/assets/f5f9d388-0d24-49e6-be47-63b308194b9d" />
 
+<img width="1024" height="1536" alt="image" src="https://github.com/user-attachments/assets/f5f9d388-0d24-49e6-be47-63b308194b9d" />
 
 O `diad-orchestrator-service` não substitui Kafka nem os eventos de domínio.
 
@@ -194,7 +195,6 @@ Sua função é coordenar processos distribuídos que possuem dependências entr
 Fluxo pós-prova:
 
 <img width="1024" height="1536" alt="image" src="https://github.com/user-attachments/assets/9deb8fde-9d3c-40a3-8a6f-c16cdf86caff" />
-
 
 Eventos simples que não exigem coordenação de múltiplas etapas poderão continuar utilizando coreografia diretamente entre os serviços.
 
@@ -205,8 +205,9 @@ Eventos simples que não exigem coordenação de múltiplas etapas poderão cont
 Principais objetivos:
 
 - Kotlin;
-- Java 21;
-- Spring Boot;
+- Java 25;
+- Spring Boot 4.0.8;
+- Gradle com Kotlin DSL;
 - Arquitetura Hexagonal;
 - microservices;
 - event-driven architecture;
@@ -229,9 +230,19 @@ Principais objetivos:
 - AsyncAPI;
 - correlationId;
 - logs estruturados;
+- logging declarativo;
+- mascaramento de dados sensíveis;
+- Spring AOP;
 - OpenTelemetry;
+- OpenTelemetry Collector;
+- Micrometer;
 - Prometheus;
 - Grafana;
+- Loki;
+- Tempo;
+- GitHub Packages;
+- GitHub Actions;
+- CI/CD;
 - Docker;
 - Kubernetes;
 - escalabilidade horizontal;
@@ -266,10 +277,16 @@ Principais objetivos:
 
 | Repositório | Responsabilidade |
 |---|---|
-| `diad-platform-infra` | Docker Compose, Kubernetes, Kafka, RabbitMQ, Redis, bancos, Prometheus e Grafana |
+| `diad-platform-infra` | Docker Compose, Kubernetes, Kafka, RabbitMQ, Redis, bancos, OpenTelemetry Collector, Prometheus, Grafana, Loki e Tempo |
 | `diad-shared-contracts` | OpenAPI, AsyncAPI e schemas de eventos |
-| [diad-observability-starter](https://github.com/diogobackend/diad-observability-starter) | Logs estruturados, correlationId, tracing, MDC e métricas |
+| [diad-observability-starter](https://github.com/diogobackend/diad-observability-starter) | Logs textuais e estruturados, logging declarativo, mascaramento, correlationId, tracing, MDC e métricas |
 | `diad-web` | Frontend React |
+
+O `diad-observability-starter` será utilizado como biblioteca compartilhada pelos microservices da plataforma.
+
+Sua distribuição é realizada por meio do GitHub Packages, evitando duplicação de código relacionado à observabilidade.
+
+A biblioteca não possui servidor, banco de dados ou infraestrutura própria.
 
 ---
 
@@ -284,8 +301,13 @@ Responsável por:
 - validação de senha;
 - JWT;
 - refresh token;
+- logout;
 - roles;
-- permissões.
+- permissões;
+- consulta de usuários;
+- atualização de usuários;
+- exclusão de usuários;
+- gerenciamento de status e acesso dos usuários.
 
 Roles iniciais:
 
@@ -294,6 +316,30 @@ CANDIDATE
 SCHOOL_ADMIN
 PLATFORM_ADMIN
 ```
+
+Tecnologias utilizadas na implementação:
+
+```text
+Kotlin
+Java 25
+Spring Boot 4.0.8
+Spring Security
+Spring Data JPA
+PostgreSQL
+Flyway
+JWT
+OpenAPI
+Swagger
+Gradle
+GitHub Actions
+diad-observability-starter
+```
+
+O serviço segue Arquitetura Hexagonal, mantendo as regras de negócio separadas das implementações de infraestrutura.
+
+O serviço está implementado dentro do escopo inicial, com autenticação, gerenciamento de usuários e integração com a biblioteca de observabilidade.
+
+O pipeline de integração contínua foi configurado e validado no GitHub Actions.
 
 ---
 
@@ -635,6 +681,144 @@ RabbitMQ será utilizado para filas de comunicação, retry e DLQ.
 
 ---
 
+### diad-config-server
+
+Responsável pela configuração centralizada dos microservices.
+
+Responsabilidades previstas:
+
+- disponibilizar configurações compartilhadas;
+- gerenciar configurações específicas de cada serviço;
+- separar configurações por ambiente;
+- reduzir duplicação de configurações técnicas;
+- centralizar propriedades de infraestrutura e observabilidade;
+- permitir evolução independente das configurações.
+
+Credenciais, tokens e senhas não deverão ser versionados diretamente nos arquivos de configuração.
+
+---
+
+### diad-shared-contracts
+
+Responsável pelos contratos compartilhados entre os microservices.
+
+Responsabilidades previstas:
+
+- contratos REST;
+- especificações OpenAPI;
+- especificações AsyncAPI;
+- schemas de eventos;
+- versionamento de contratos;
+- padronização de eventos;
+- compatibilidade entre produtores e consumidores.
+
+O repositório não deverá concentrar regras de negócio nem entidades de domínio compartilhadas.
+
+---
+
+### diad-observability-starter
+
+Biblioteca compartilhada responsável pela padronização da observabilidade dos microservices.
+
+Responsabilidades implementadas:
+
+- configuração automática de observabilidade;
+- logs textuais personalizados;
+- logs estruturados JSON;
+- logging declarativo por annotation;
+- mascaramento de dados sensíveis;
+- registro de parâmetros e resultados;
+- registro de duração de operações;
+- registro de exceções;
+- correlationId;
+- traceId;
+- spanId;
+- MDC;
+- tracing distribuído;
+- instrumentação de requisições HTTP;
+- instrumentação de métricas;
+- propagação de contexto assíncrono;
+- suporte a aplicações servlet e reativas;
+- propagação de correlationId em clientes HTTP.
+
+Tecnologias:
+
+```text
+Java 25
+Spring Boot 4.0.8
+Spring AOP
+SLF4J
+Logback
+Micrometer
+OpenTelemetry
+Prometheus
+Gradle
+JUnit
+Mockito
+JaCoCo
+Checkstyle
+GitHub Packages
+```
+
+A biblioteca está implementada, testada, publicada e integrada ao Auth Service.
+
+---
+
+### diad-platform-infra
+
+Responsável por disponibilizar a infraestrutura compartilhada da plataforma.
+
+Responsabilidades previstas:
+
+- ambientes locais com Docker Compose;
+- infraestrutura Kubernetes;
+- bancos de dados;
+- Kafka;
+- RabbitMQ;
+- Redis;
+- OpenTelemetry Collector;
+- Prometheus;
+- Grafana;
+- Loki;
+- Tempo;
+- centralização de logs;
+- armazenamento e consulta de métricas;
+- armazenamento e consulta de traces;
+- dashboards de observabilidade;
+- monitoramento dos microservices.
+
+A infraestrutura será desenvolvida incrementalmente, começando pela observabilidade.
+
+O objetivo inicial será integrar o Auth Service à infraestrutura de monitoramento, utilizando o `diad-observability-starter`.
+
+---
+
+### diad-web
+
+Responsável pela interface da plataforma.
+
+Responsabilidades previstas:
+
+- cadastro;
+- login;
+- gerenciamento de perfil;
+- listagem de provas;
+- inscrição em aplicações;
+- cartão de confirmação;
+- sala de espera;
+- realização de provas;
+- exibição do cronômetro;
+- envio de respostas;
+- consulta de resultados;
+- consulta de gabaritos;
+- rankings;
+- relatórios de desempenho;
+- dashboards.
+
+O frontend não deverá concentrar regras críticas de negócio.
+
+---
+
 ## 10 - Arquitetura Hexagonal
 
 Cada microservice deve seguir:
@@ -674,6 +858,19 @@ WorkflowStatus
 WorkflowContext
 ProcessInstance
 ```
+
+Princípios de implementação:
+
+- regras de negócio concentradas nos UseCases e modelos de domínio;
+- portas de entrada e saída definidas no core;
+- implementações de infraestrutura concentradas nos Adapters;
+- entidades de persistência separadas dos modelos de domínio;
+- mapeamento explícito entre domínio, persistência e contratos externos;
+- injeção de dependências por construtor;
+- configuração dos UseCases por meio de beans;
+- utilização de bibliotecas compartilhadas para responsabilidades transversais.
+
+O uso de `@LogExecution` nos UseCases representa uma dependência técnica intencional da biblioteca de observabilidade, sem transferir regras de negócio para a infraestrutura.
 
 ---
 
@@ -740,6 +937,10 @@ Fluxo:
 
 O `diad-orchestrator-service` não será exposto diretamente ao candidato para execução de workflows internos.
 
+O Auth Service já possui implementação de autenticação, emissão de tokens, refresh token, logout e gerenciamento de usuários.
+
+A integração com o API Gateway será realizada durante o desenvolvimento do `diad-api-gateway`.
+
 ---
 
 ## 13 - Banco de dados
@@ -786,6 +987,10 @@ Tecnologia inicial:
 ```text
 PostgreSQL
 ```
+
+O versionamento das estruturas dos bancos relacionais será realizado com Flyway.
+
+Cada serviço será responsável pelo gerenciamento das próprias migrations.
 
 ---
 
@@ -857,7 +1062,16 @@ O `diad-orchestrator-service` poderá coordenar o momento em que a geração dev
 - Feature Toggles;
 - Correlation ID;
 - logs estruturados;
+- logging declarativo;
+- mascaramento de dados sensíveis;
 - tracing distribuído;
+- Aspect-Oriented Programming;
+- AutoConfiguration;
+- bibliotecas compartilhadas;
+- integração contínua;
+- versionamento de dependências;
+- testes automatizados;
+- cobertura de código;
 - Flyway;
 - OpenAPI;
 - AsyncAPI.
@@ -865,6 +1079,269 @@ O `diad-orchestrator-service` poderá coordenar o momento em que a geração dev
 ---
 
 ## 18 - Observabilidade
+
+A observabilidade será uma responsabilidade transversal de todos os microservices da plataforma.
+
+Sua implementação será dividida entre dois repositórios:
+
+```text
+diad-observability-starter
+diad-platform-infra
+```
+
+### diad-observability-starter
+
+Responsável pela instrumentação das aplicações.
+
+Funcionalidades implementadas:
+
+- logs textuais personalizados;
+- logs estruturados JSON;
+- configuração automática via Spring Boot;
+- logging declarativo com `@LogExecution`;
+- registro de parâmetros;
+- registro de resultados;
+- registro de exceções;
+- duração de execução;
+- mascaramento de dados sensíveis;
+- traceId;
+- spanId;
+- correlationId;
+- MDC;
+- propagação de contexto assíncrono;
+- instrumentação HTTP servlet;
+- instrumentação HTTP reativa;
+- integração com RestClient;
+- integração com WebClient;
+- integração com OpenFeign;
+- integração com Micrometer;
+- instrumentação de métricas Prometheus;
+- integração com OpenTelemetry.
+
+### Logging declarativo
+
+A annotation `@LogExecution` permite registrar automaticamente a execução de operações sem a necessidade de adicionar logs manualmente dentro dos métodos.
+
+Nos UseCases, a annotation poderá ser utilizada no nível da classe:
+
+```kotlin
+@LogExecution
+open class AuthenticateUserUseCaseImplementation(
+    private val authenticateUserOutputPort: AuthenticateUserOutputPort,
+) : AuthenticateUserInputPort {
+
+    override fun execute(): AuthenticationTokens {
+        // Regra de negócio
+    }
+}
+```
+
+A annotation no nível da classe intercepta métodos públicos chamados `execute`.
+
+Nos Controllers, a annotation deverá ser utilizada diretamente nos métodos que serão monitorados:
+
+```kotlin
+@LogExecution
+@PostMapping("/login")
+override fun login(request: LoginRequest): ResponseEntity<LoginResponse> {
+    // Execução da operação
+}
+```
+
+A interceptação depende de proxies gerenciados pelo Spring AOP.
+
+Métodos privados, chamadas internas da própria classe e métodos finais quando utilizado proxy de classe não são interceptados.
+
+### Padrão de utilização
+
+| Camada | Utilização |
+|---|---|
+| UseCases | Annotation no nível da classe |
+| Controllers | Annotation diretamente nos métodos |
+| Adapters de persistência | Não recomendado como padrão |
+| Repositories | Não recomendado |
+| Mappers | Não recomendado |
+| Utils e Helpers | Não recomendado |
+| DTOs e Entities | Não recomendado |
+
+O objetivo é manter os logs relevantes, evitando duplicação excessiva, exposição de dados e poluição das informações.
+
+### Formato dos logs
+
+Exemplo de execução com sucesso, utilizando dados ilustrativos:
+
+```text
+[INFO] [07/12/2026 22:53:19.204] [traceId=18c8e992c410caf4c3661d05ba4f7e0b | spanId=57b18b6086558461] AuthenticateUserUseCaseImplementation.execute | Duration: 736ms | Params: {email: null, login: "example", password: [REDACTED]} | Result: AuthenticationTokens {accessToken: [REDACTED], refreshToken: [REDACTED]}
+```
+
+Exemplo de execução com erro:
+
+```text
+[ERROR] [07/12/2026 22:39:55.383] [traceId=d24ba1d2ece0e7dcb91b7f83c58f1e05 | spanId=660bd985799f6044] AuthenticateUserUseCaseImplementation.execute | Duration: 12ms | Params: {email: null, login: "example", password: [REDACTED]} | Exception: BadCredentialsException
+```
+
+Informações registradas:
+
+```text
+Level
+Timestamp
+TraceId
+SpanId
+Class
+Method
+Duration
+Params
+Result
+Exception
+```
+
+Os logs textuais são utilizados por padrão.
+
+O formato JSON poderá ser habilitado por configuração:
+
+```yaml
+diad:
+  observability:
+    logging:
+      structured: true
+```
+
+### Segurança dos logs
+
+A biblioteca possui mecanismos de mascaramento de campos sensíveis e padrões reconhecidos nas mensagens.
+
+Exemplos:
+
+```text
+password: [REDACTED]
+accessToken: [REDACTED]
+refreshToken: [REDACTED]
+CPF: [REDACTED]
+Authorization: Bearer [REDACTED]
+```
+
+O mascaramento deverá ser validado conforme os dados manipulados por cada novo microservice.
+
+Dados pessoais desnecessários não deverão ser registrados.
+
+Objetos aninhados e estruturas não suportadas poderão ser omitidos para evitar exposição indevida e logs excessivamente grandes.
+
+### Distribuição da biblioteca
+
+O `diad-observability-starter` é distribuído como uma biblioteca JAR reutilizável.
+
+Coordenadas Maven:
+
+```text
+groupId: com.diadsimulation
+artifactId: diad-observability-starter
+version: 0.0.1-SNAPSHOT
+```
+
+Dependência:
+
+```kotlin
+implementation(
+    "com.diadsimulation:diad-observability-starter:0.0.1-SNAPSHOT"
+)
+```
+
+Repositório:
+
+```kotlin
+repositories {
+    maven {
+        name = "GitHubPackages"
+
+        url = uri(
+            "https://maven.pkg.github.com/diogobackend/diad-observability-starter"
+        )
+
+        credentials {
+            username = System.getenv("GITHUB_ACTOR")
+            password = System.getenv("GITHUB_TOKEN")
+        }
+
+        content {
+            includeModule(
+                "com.diadsimulation",
+                "diad-observability-starter"
+            )
+        }
+    }
+
+    mavenCentral()
+}
+```
+
+A publicação no Maven Local permanece disponível para desenvolvimento e validação da biblioteca.
+
+O consumo pelos microservices será realizado por meio do GitHub Packages.
+
+As credenciais deverão ser fornecidas por variáveis de ambiente ou secrets do pipeline, sem armazenamento de tokens no código-fonte.
+
+### Qualidade da biblioteca
+
+Última validação informada:
+
+| Indicador | Resultado |
+|---|---|
+| Testes automatizados | 328 aprovados |
+| Cobertura de instruções JaCoCo | 100% |
+| Build | Aprovado |
+| Checkstyle | Aprovado |
+| Maven Local | Validado |
+| GitHub Packages | Publicado |
+| Integração com Auth Service | Validada |
+| Logs de sucesso | Validados |
+| Logs de erro | Validados |
+| Mascaramento de dados sensíveis | Validado nos cenários testados |
+| GitHub Actions do Auth Service | Validado |
+
+### Infraestrutura de observabilidade
+
+A infraestrutura externa será implementada no `diad-platform-infra`.
+
+Componentes previstos:
+
+| Tecnologia | Responsabilidade |
+|---|---|
+| OpenTelemetry Collector | Recepção, processamento e encaminhamento de telemetria |
+| Prometheus | Coleta, armazenamento e consulta de métricas |
+| Loki | Centralização e consulta de logs |
+| Tempo | Armazenamento e consulta de traces distribuídos |
+| Grafana | Dashboards e visualização de logs, métricas e traces |
+
+Arquitetura prevista:
+
+```text
+Microservices
+     │
+     ▼
+diad-observability-starter
+     │
+     ├── Logs
+     ├── Métricas
+     └── Traces
+             │
+             ▼
+Infraestrutura de coleta de telemetria
+     │
+     ├── Loki
+     ├── Prometheus
+     └── Tempo
+             │
+             ▼
+          Grafana
+```
+
+O OpenTelemetry Collector poderá ser utilizado para recepção e encaminhamento de telemetria, conforme a estratégia de coleta definida para cada sinal.
+
+A instrumentação está implementada na biblioteca.
+
+A infraestrutura externa e a validação completa da coleta de logs, métricas e traces serão realizadas durante o desenvolvimento do `diad-platform-infra`.
+
+### Observabilidade dos workflows
 
 Campos adicionais para workflows:
 
@@ -883,6 +1360,8 @@ orchestrator_workflows_failed_total
 orchestrator_workflow_duration_seconds
 ```
 
+Essas métricas serão implementadas durante o desenvolvimento do `diad-orchestrator-service`.
+
 ---
 
 ## 19 - Tecnologias
@@ -891,14 +1370,16 @@ Backend:
 
 ```text
 Kotlin
-Java 21
-Spring Boot
+Java 25
+Spring Boot 4.0.8
+Gradle Kotlin DSL
 Spring Web
 Spring Security
 Spring Data JPA
 Spring Cloud Gateway
 Spring Cloud Config
 Spring Cloud Stream
+Spring AOP
 ```
 
 Frontend:
@@ -929,11 +1410,43 @@ Observabilidade:
 
 ```text
 OpenTelemetry
+OpenTelemetry Collector
+Micrometer
 Prometheus
 Grafana
+Loki
+Tempo
+SLF4J
+Logback
 Logs estruturados
+Logs textuais
 MDC
+Correlation ID
+Distributed Tracing
 ```
+
+Qualidade de código:
+
+```text
+JUnit
+Mockito
+MockK
+JaCoCo
+Checkstyle
+KtLint
+```
+
+Build, distribuição e CI/CD:
+
+```text
+Gradle
+Maven Local
+GitHub
+GitHub Packages
+GitHub Actions
+```
+
+As tecnologias relacionadas aos repositórios ainda não desenvolvidos representam o planejamento técnico da plataforma.
 
 ---
 
@@ -945,78 +1458,236 @@ A plataforma será SaaS, com modelos B2C e B2B.
 
 ## 21 - Roadmap de desenvolvimento
 
+O desenvolvimento será realizado incrementalmente, priorizando as dependências técnicas, a infraestrutura compartilhada e a responsabilidade de cada microservice.
+
+### Fase 1 - Fundação técnica
+
 ```text
-1. diad-candidate-service
-2. cadastro React
-
-3. diad-auth-service
-4. login React
-
-5. diad-api-gateway
-6. integração inicial frontend → gateway → serviços
-
-7. diad-exam-service
-8. listagem de provas React
-
-9. diad-application-service
-10. inscrição React
-
-11. local e sala virtual
-12. cartão de confirmação React
-
-13. diad-question-service
-14. estrutura da prova
-
-15. diad-answer-service
-16. tela de prova React
-
-17. cronômetro sincronizado pelo backend
-18. regras de início, permanência e finalização
-19. política de acesso ao gabarito
-
-20. diad-security-service
-21. eventos de integridade
-
-22. Kafka
-23. Outbox
-24. Inbox
-25. contratos de eventos
-
-26. diad-orchestrator-service
-27. modelo de Workflow / Process Manager
-28. workflow pós-prova
-29. idempotência e recuperação de workflows
-
-30. diad-scoring-service
-31. resultado React
-
-32. diad-performance-service
-33. relatório de desempenho React
-34. recomendações e evolução
-
-35. diad-ranking-service
-36. ranking React
-
-37. diad-communication-service
-38. RabbitMQ
-39. retry e DLQ
-
-40. diad-observability-starter
-41. métricas e tracing
-42. observabilidade dos workflows
-
-43. diad-config-server
-
-44. diad-platform-infra
-45. Docker Compose
-46. Kubernetes
-
-47. testes de carga
-48. testes de concorrência
-49. testes de falha e retomada do Orchestrator
-50. hardening de segurança
-51. preparação do MVP
+1. diad-auth-service
+2. diad-observability-starter
+3. diad-platform-infra
+4. diad-config-server
+5. diad-shared-contracts
+6. diad-api-gateway
 ```
+
+Objetivos:
+
+- autenticação e autorização;
+- gerenciamento de usuários;
+- JWT e refresh token;
+- biblioteca compartilhada de observabilidade;
+- publicação no GitHub Packages;
+- pipelines de integração contínua;
+- infraestrutura Docker Compose;
+- OpenTelemetry Collector;
+- Prometheus;
+- Grafana;
+- Loki;
+- Tempo;
+- configuração centralizada;
+- contratos REST;
+- contratos de eventos;
+- entrada única através do API Gateway.
+
+### Fase 2 - Domínios fundamentais
+
+```text
+7. diad-candidate-service
+8. diad-exam-service
+9. diad-question-service
+```
+
+Objetivos:
+
+- cadastro e perfil do candidato;
+- estrutura de provas;
+- tipos e edições de exames;
+- políticas de aplicação;
+- banco de questões;
+- disciplinas;
+- assuntos;
+- alternativas;
+- estrutura da prova.
+
+### Fase 3 - Aplicação de provas
+
+```text
+10. diad-application-service
+11. diad-answer-service
+12. diad-security-service
+```
+
+Objetivos:
+
+- inscrição em aplicações;
+- local e sala virtual;
+- sessão de prova;
+- cronômetro sincronizado pelo backend;
+- regras de início, permanência e finalização;
+- política de acesso ao gabarito;
+- registro de respostas;
+- idempotência;
+- encerramento automático;
+- eventos de integridade;
+- proteção contra múltiplas sessões;
+- Kafka;
+- Outbox Pattern;
+- Inbox Pattern;
+- contratos de eventos.
+
+### Fase 4 - Processamento pós-prova
+
+```text
+13. diad-scoring-service
+14. diad-ranking-service
+15. diad-performance-service
+16. diad-communication-service
+```
+
+Objetivos:
+
+- correção de respostas;
+- cálculo de notas;
+- aplicação de políticas de pontuação;
+- rankings e classificações;
+- relatórios de desempenho;
+- recomendações e evolução;
+- comunicações;
+- RabbitMQ;
+- retry;
+- DLQ.
+
+### Fase 5 - Orquestração distribuída
+
+```text
+17. diad-orchestrator-service
+```
+
+Objetivos:
+
+- modelo de Workflow / Process Manager;
+- workflow pós-prova;
+- coordenação entre serviços;
+- controle de estado dos workflows;
+- tratamento de falhas;
+- timeout;
+- idempotência;
+- recuperação de workflows;
+- observabilidade dos workflows;
+- tracing distribuído entre serviços.
+
+O Orchestrator será desenvolvido após a implementação dos principais serviços de domínio, permitindo que sua integração aconteça sobre operações e contratos já definidos.
+
+### Fase 6 - Frontend
+
+```text
+18. diad-web
+```
+
+Objetivos:
+
+- cadastro React;
+- login React;
+- integração frontend → gateway → serviços;
+- listagem de provas React;
+- inscrição React;
+- cartão de confirmação React;
+- sala de espera;
+- tela de prova React;
+- integração com cronômetro sincronizado pelo backend;
+- resultado React;
+- relatório de desempenho React;
+- recomendações e evolução;
+- ranking React.
+
+O frontend poderá evoluir incrementalmente durante a implementação dos serviços, mesmo estando listado como a última etapa principal de desenvolvimento.
+
+### Fase 7 - Consolidação da infraestrutura e MVP
+
+```text
+Docker Compose
+Kubernetes
+Testes de carga
+Testes de concorrência
+Testes de integração
+Testes de falha e retomada do Orchestrator
+Hardening de segurança
+Preparação do MVP
+```
+
+Os testes automatizados, a segurança, a observabilidade e os pipelines de integração contínua deverão evoluir durante todo o desenvolvimento.
+
+A infraestrutura será construída incrementalmente, acompanhando as necessidades dos microservices.
+
+---
+
+## 22 - Ordem de desenvolvimento dos repositórios
+
+A ordem foi definida considerando as dependências entre os serviços, a infraestrutura compartilhada e a necessidade de reduzir retrabalho durante a implementação.
+
+| Ordem | Repositório | Status |
+|---:|---|---|
+| 1 | [diad-auth-service](https://github.com/diogobackend/dia-d-auth-service) | Concluído |
+| 2 | [diad-observability-starter](https://github.com/diogobackend/diad-observability-starter) | Concluído |
+| 3 | `diad-platform-infra` | Próximo |
+| 4 | `diad-config-server` | Pendente |
+| 5 | `diad-shared-contracts` | Pendente |
+| 6 | `diad-api-gateway` | Pendente |
+| 7 | `diad-candidate-service` | Pendente |
+| 8 | `diad-exam-service` | Pendente |
+| 9 | `diad-question-service` | Pendente |
+| 10 | `diad-application-service` | Pendente |
+| 11 | `diad-answer-service` | Pendente |
+| 12 | `diad-security-service` | Pendente |
+| 13 | `diad-scoring-service` | Pendente |
+| 14 | `diad-ranking-service` | Pendente |
+| 15 | `diad-performance-service` | Pendente |
+| 16 | `diad-communication-service` | Pendente |
+| 17 | `diad-orchestrator-service` | Pendente |
+| 18 | `diad-web` | Pendente |
+
+### Progresso geral
+
+| Indicador | Resultado |
+|---|---:|
+| Total de repositórios planejados | 18 |
+| Repositórios concluídos no escopo inicial | 2 |
+| Repositórios pendentes | 16 |
+| Percentual de repositórios concluídos | 11,11% |
+
+O percentual representa a quantidade de repositórios concluídos, não o esforço total de desenvolvimento da plataforma.
+
+### Repositórios concluídos
+
+```text
+diad-auth-service
+diad-observability-starter
+```
+
+### Próximo repositório
+
+```text
+diad-platform-infra
+```
+
+A implementação inicial do `diad-platform-infra` será direcionada à infraestrutura de observabilidade.
+
+Objetivos iniciais:
+
+- configurar OpenTelemetry Collector;
+- configurar Prometheus;
+- configurar Grafana;
+- configurar Loki;
+- configurar Tempo;
+- integrar o Auth Service;
+- validar centralização de logs;
+- validar coleta de métricas;
+- validar tracing distribuído;
+- validar dashboards;
+- disponibilizar infraestrutura compartilhada para os próximos microservices.
+
+A ordem representa a prioridade principal de desenvolvimento e poderá ser ajustada conforme novas dependências técnicas forem identificadas.
 
 ---
 
